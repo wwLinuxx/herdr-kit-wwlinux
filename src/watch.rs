@@ -39,8 +39,8 @@ impl Watches {
         let repo = kind == "repo";
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<()>();
         let top = Path::new(root).canonicalize().with_context(|| said!("The folder {0} is gone", root))?;
-        // Something always changes in a home folder and above it.
-        if !repo && crate::home().canonicalize().is_ok_and(|h| h.starts_with(&top)) { return Ok(()) }
+        // Something always changes in a home folder, above it, and on a whole disk: another drive of Windows isn't above home.
+        if !repo && (top.parent().is_none() || crate::home().canonicalize().is_ok_and(|h| h.starts_with(&top))) { return Ok(()) }
         let seen = top.clone();
         let mut w = notify::recommended_watcher(move |e: notify::Result<notify::Event>| {
             if let Ok(e) = e
