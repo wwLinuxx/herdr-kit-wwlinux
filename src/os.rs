@@ -142,7 +142,6 @@ pub fn spawn_apart(cmd: &mut std::process::Command) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
     #[test]
     fn a_path_of_windows_is_written_one_way() {
         for (from, to) in [(r"c:\Users\Анна\a b", "C:/Users/Анна/a b"), (r"\\?\C:\x\y", "C:/x/y"), (r"\\?\UNC\host\share\a", "//host/share/a"), ("C:/x", "C:/x"), ("src/a.rs", "src/a.rs"), ("", "")] {
@@ -152,6 +151,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn only_paths_of_a_message_change() {
+        use serde_json::json;
         let mut v = json!({"cwd": r"C:\a", "text": r"C:\a", "items": [{"path": r"d:\b"}], "added": [r"C:\c"]});
         tidy(&mut v);
         assert_eq!(v, json!({"cwd": "C:/a", "text": r"C:\a", "items": [{"path": "D:/b"}], "added": ["C:/c"]}));
