@@ -20,9 +20,6 @@ jobs:
   test:
     needs: ready
     uses: ./.github/workflows/test.yml
-  windows:
-    needs: ready
-    uses: ./.github/workflows/windows.yml
   build:
     needs: ready
     strategy:
@@ -47,8 +44,26 @@ jobs:
           name: ${{ matrix.name }}
           path: out/
           if-no-files-found: error
+  build-windows:
+    needs: ready
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      # No cache: a release is built from the tag alone.
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: cargo build --release --locked
+      - run: ./.github/pack.ps1 target/release/herdr-kitd.exe out
+        shell: pwsh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows-x64
+          path: out/
+          if-no-files-found: error
   publish:
-    needs: [test, windows, build]
+    needs: [test, build, build-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -60,15 +75,19 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          # Not what the check on Windows leaves.
+          # The builds of the systems only.
           pattern: "*-*64"
           path: built
       - run: |
-          mkdir out && mv built/*/*.tar.gz out/ && cat built/*/SHA256SUMS > out/SHA256SUMS
-          cd out && sha256sum -c SHA256SUMS && [ "$(wc -l < SHA256SUMS)" = 3 ]
+          mkdir out && mv built/*/*.tar.gz built/*/*.zip out/ && cat built/*/SHA256SUMS > out/SHA256SUMS
+          cd out && sha256sum -c SHA256SUMS && [ "$(wc -l < SHA256SUMS)" = 4 ]
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        # GitHub signs for public repositories only.
+        if: ${{ !github.event.repository.private }}
         with:
-          subject-path: out/*.tar.gz
+          subject-path: |
+            out/*.tar.gz
+            out/*.zip
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

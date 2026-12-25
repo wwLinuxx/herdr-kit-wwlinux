@@ -1,8 +1,7 @@
-# Herdr of Windows with the kit in its Linux, as docs/windows.md tells to install it. By hand and before a release: it takes some five minutes.
+# Herdr of Windows with the kit in its Linux (WSL), the other way of docs/windows.md. By hand only: it takes some five minutes.
 name: Windows
 on:
   workflow_dispatch:
-  workflow_call:
 permissions:
   contents: read
 jobs:
