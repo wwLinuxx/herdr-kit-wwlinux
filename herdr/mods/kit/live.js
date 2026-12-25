@@ -1,7 +1,8 @@
 // An HTML file or a video that lives in the panel. The engine's browser draws it, unseen; here its pictures follow one another, and the mouse and the keys go to it.
 import { div, image, View } from "gpui-kit";
 import { h_flex, Input, InputState, v_flex } from "gpui-base";
-import { appHome, pickFiles, theme, window } from "herdr";
+import { theme, window } from "herdr";
+import { appHome, pickFiles } from "./host.js";
 import { action } from "./comments.js";
 import { T } from "./lang.js";
 import { empty } from "./panel.js";

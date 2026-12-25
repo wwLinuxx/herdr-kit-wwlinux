@@ -3,6 +3,7 @@
 import { div, View } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { theme } from "herdr";
+import { WIN } from "./host.js";
 import { action } from "./comments.js";
 import { chip } from "./composer.js";
 import { FEW, laid, PAD, PARTS, since } from "./feed.js";
@@ -203,7 +204,7 @@ export class Turn extends View {
     const next = other(p.agent), go = (cx, before) => { p.stick = true; cx.spawn(cx => this.chat.guard(cx, async () => { await before?.(); await this.chat.engine.call("chat.send", { chat: p.id, ...words }); })); };
     return trouble(t, p, i, last, { fresh, again: cx => go(cx),
       swap: next && { name: nameOf(next), run: cx => go(cx, () => this.chat.hire(p, next)) },
-      terminal: () => store.start(p.state.project ?? p.cwd, loginOf(p.agent), p.cwd) });
+      terminal: () => store.start(p.state.project ?? p.cwd, loginOf(p.agent, WIN()), p.cwd) });
   }
   /** Actions in a row: a few are listed, of many only the last two while it goes on. One that leaves folds away. */
   group(t, p, y, live) {

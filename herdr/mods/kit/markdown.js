@@ -1,5 +1,6 @@
 // A Markdown source as blocks that are drawn and commented on one at a time. Pure: tests/markdown.test.ts runs it.
 import { fullOf, leads, place, resolve, within } from "./talk.js";
+import { drive, isAbs } from "./paths.js";
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})/, LIST = /^ {0,3}([-*+]|\d+[.)])(\s|$)/, HEAD = /^ {0,3}(#{1,6})(\s|$)/, RULE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/, TABLE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const blank = l => !l.trim();
@@ -84,7 +85,7 @@ export function table(source) {
 }
 
 /** Codex names its sources with a mark of its own app: here it's a link to the file. */
-export const cited = text => text.includes(":codex-file-citation{") ? text.replace(/:codex-file-citation\{([^{}\n]*)\}/g, (all, a) => { const path = /path="([^"]+)"/.exec(a)?.[1]; return path ? `[${path.split("/").at(-1)}](<${path}>)` : ""; }) : text;
+export const cited = text => text.includes(":codex-file-citation{") ? text.replace(/:codex-file-citation\{([^{}\n]*)\}/g, (all, a) => { const path = /path="([^"]+)"/.exec(a)?.[1]; return path ? `[${path.split(/[\\/]/).at(-1)}](<${path}>)` : ""; }) : text;
 
 /** Where a link on a page leads: { path, line, or } in `root` or elsewhere on the disk, `or`: where else it may be; { open } for a page of the web or another program, null for a place on the same page. `dir`: the folder of the page. */
 export function target(root, dir, url) {
@@ -95,9 +96,9 @@ export function target(root, dir, url) {
   if (!file && /^[a-z-]+:\/\//i.test(url)) return { path: within(root, to.path), ...(to.line ? { line: to.line } : {}) };
   const { path, line } = place(url), more = line ? { line } : {};
   if (!path) return null;
-  if (!path.startsWith("/")) return { path: within(root, resolve(fullOf(root, dir), path)), ...more };
+  if (!isAbs(path)) return { path: within(root, resolve(fullOf(root, dir), path)), ...more };
   // On a site "/" is the root of the project; on this disk it's the root of the disk.
-  return file || path.startsWith(`${root}/`) ? { path: within(root, resolve("", path)), ...more } : { path: within(root, resolve(root, `.${path}`)), or: [resolve("", path)], ...more };
+  return file || drive(path) || path.startsWith(`${root}/`) ? { path: within(root, resolve("", path)), ...more } : { path: within(root, resolve(root, `.${path}`)), or: [resolve("", path)], ...more };
 }
 
 const PIC = /(`+)[^`][\s\S]*?\1(?!`)|\[\s*!\[([^\]]*)\]\(\s*(<[^>\n]+>|(?:[^()\n]|\([^()\n]*\))+?)(?:\s+"[^"\n]*")?\s*\)\s*\]\([^)\n]*\)|!\[([^\]]*)\]\(\s*(<[^>\n]+>|(?:[^()\n]|\([^()\n]*\))+?)(?:\s+"[^"\n]*")?\s*\)|<img\b[^>]*>/gi;

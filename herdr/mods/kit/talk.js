@@ -1,5 +1,6 @@
 // A conversation as turns, and what a chat says about agents: no drawing here, tests/talk.test.ts runs it.
 import { nameOf } from "./agents.js";
+import { drive, isAbs, posix } from "./paths.js";
 import { T, Tn } from "./lang.js";
 
 export const ms = ts => typeof ts === "string" ? Date.parse(ts) || 0 : ts ?? 0;
@@ -211,17 +212,19 @@ export const unlinked = text => text === GONE || text === EARLY;
 
 /** A path from a folder, without "." and ".."; one that starts with "/" needs no folder. */
 export function resolve(dir, path) {
-  const to = [];
-  for (const p of `${path.startsWith("/") ? "" : dir}/${path}`.split("/")) if (p === "..") to.pop(); else if (p && p !== ".") to.push(p);
-  return `/${to.join("/")}`;
+  const to = [], whole = posix(path);
+  for (const p of `${isAbs(whole) ? "" : dir}/${whole}`.split("/")) if (p === "..") to.pop(); else if (p && p !== ".") to.push(p);
+  return drive(to[0]) ? to.join("/") : `/${to.join("/")}`;
 }
 /** Files are known by their folder's root and the path in it; one from elsewhere, by its whole path. */
-export const fullOf = (root, path) => path.startsWith("/") ? path : `${root}/${path}`;
+export const fullOf = (root, path) => isAbs(path) ? path : `${root}/${path}`;
 export const within = (root, full) => full.startsWith(`${root}/`) ? full.slice(root.length + 1) : full;
 const EDITORS = /^(?:vscode|vscode-insiders|vscodium|cursor|windsurf|zed|antigravity|trae|kiro):\/\/file\/?(\/.*)$/i;
 /** Where a link leads, whoever wrote it: { page } to a site, { path, line } to a file of this disk, { out } to another program, a letter for example; null: nowhere. */
 export function leads(url) {
   const s = url.trim();
+  // "C:" is a drive, not the scheme of an address.
+  if (drive(s)) return place(s);
   if (/^https?:\/\//i.test(s)) return { page: s };
   if (/^(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?(?:[/?#]|$)/i.test(s)) return { page: `http://${s}` };
   if (/^www\.[^/\s]+\.[a-z]/i.test(s)) return { page: `https://${s}` };
@@ -237,6 +240,9 @@ export function leads(url) {
 export function place(url) {
   let s = url.replace(/^file:\/\/(?:localhost)?/, "").replace(/#(?!L\d)[^#/]*$/, "");
   try { s = decodeURIComponent(s); } catch {}
+  // "file:///C:/a", and "src\a.js" as it's written on Windows.
+  s = posix(s.replace(/^\/(?=[A-Za-z]:)/, ""));
+  if (/^[\w.-]+(?:\\[\w.-]+)*\\[\w.-]+\.\w+(?=$|[:#])/.test(s)) s = s.replaceAll("\\", "/");
   const m = /^(.*?)(?:#L(\d+)(?:-L?\d+)?|:(\d+)(?:[:-]\d+)?)?$/.exec(s);
   return { path: m[1], line: Number(m[2] ?? m[3]) || null };
 }

@@ -30,5 +30,5 @@ const NEW = { claude: ["claude"], codex: ["codex", "--no-daemon"] }, AGAIN = { c
 export const startOf = id => NEW[id] ?? agentOf(id).run ?? [id];
 export const resumeOf = (id, session) => (AGAIN[id] ?? agentOf(id).again)?.map(a => a.replace("{}", session)) ?? null;
 /** Words for a shell, the way the person's own terminal would run them; it stays open after them. */
-export const inShell = words => ["/bin/sh", "-c", `"\${SHELL:-/bin/sh}" -ilc "$1"; exec "\${SHELL:-/bin/sh}" -il`, "sh", words];
-export const loginOf = id => { const l = agentOf(id).login ?? [id]; return inShell(l.map(w => /^[\w./-]+$/.test(w) ? w : `'${w.replace(/'/g, "'\\''")}'`).join(" ")); };
+export const inShell = (words, win) => win ? ["powershell.exe", "-NoLogo", "-NoExit", "-Command", words] : ["/bin/sh", "-c", `"\${SHELL:-/bin/sh}" -ilc "$1"; exec "\${SHELL:-/bin/sh}" -il`, "sh", words];
+export const loginOf = (id, win) => { const l = agentOf(id).login ?? [id], words = l.map(w => /^[\w./-]+$/.test(w) ? w : `'${w.replace(/'/g, win ? "''" : "'\\''")}'`).join(" "); return inShell(win && words.startsWith("'") ? `& ${words}` : words, win); };

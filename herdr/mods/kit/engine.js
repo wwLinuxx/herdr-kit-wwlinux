@@ -1,12 +1,13 @@
 // The link to herdr-kitd. Each view copy has its own socket: when the copy goes, so does the link.
 import { WebSocket } from "websocket";
-import { exec, home, checking } from "herdr";
+import { exec, checking } from "herdr";
+import { BIN } from "./host.js";
 import { keep, known } from "./known.js";
 import { T } from "./lang.js";
 import { inTurn } from "./mail.js";
 import { EARLY, GONE, unlinked } from "./talk.js";
 
-export const BIN = `${home()}/.local/bin/herdr-kitd`;
+export { BIN };
 const LINKS = Symbol.for("herdr-kit.links");
 /** The newest build of this mod that has a link. A hot reload leaves copies of the older ones behind: most until they are collected, some for good and on screen. */
 const NEWEST = Symbol.for("herdr-kit.newest");

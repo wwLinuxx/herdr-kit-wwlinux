@@ -1,7 +1,7 @@
 // What the sidebar shows, worked out from plain data: no drawing and no Herdr here, so it can be tested.
 import { day, T } from "./lang.js";
 
-const HOME = /^(\/(Users|home)\/[^/]+|\/root)\/*$/;
+const HOME = /^(\/(Users|home)\/[^/]+|\/root|[A-Z]:\/Users\/[^/]+)\/*$/;
 export const base = path => HOME.test(path ?? "") ? "~" : (path ?? "").replace(/\/+$/, "").split("/").pop() || "/";
 /** Where a row is: its project, and for a terminal the folder in it where it has gone. */
 export function whereOf(r) {
@@ -28,7 +28,7 @@ export const clean = s => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}~/]+/u, ""
 export const neat = s => only((s ?? "").replace(/\[Image #\d+\]\s*/g, "").replace(/^https?:\/\/(www\.)?/, "")) || T("Picture");
 const telling = (title, program) => {
   const s = only(clean(title));
-  return s && !/^[~/]/.test(s) && !s.includes("@") && s.toLowerCase() !== program?.key && s !== program?.name ? s : null;
+  return s && !/^([~/]|[A-Za-z]:[\\/])/.test(s) && !s.includes("@") && s.toLowerCase() !== program?.key && s !== program?.name ? s : null;
 };
 
 /** The session a terminal's agent has open: by process, by its command line, else (a new Codex thread) by place and time. */
@@ -42,7 +42,7 @@ export function sessionOf(term, sessions, taken) {
   if (id) return sessions.find(s => s.session === id) ?? null;
   // Other agents name their sessions each in its own way.
   const args = line.split(/[ =]/), named = !line.includes("--fork-session") && sessions.find(s => s.session?.length > 7 && args.includes(s.session));
-  if (named || !/(^|[/ ])codex( |$)/.test(line)) return named || null;
+  if (named || !/(^|[\\/ ])codex(\.exe|\.cmd)?( |$)/.test(line)) return named || null;
   const cwd = term.foreground?.cwd ?? term.cwd;
   return sessions
     .filter(s => s.agent === "codex" && s.cwd === cwd && s.created >= term.created_ms - 3000 && !taken.has(s.session))

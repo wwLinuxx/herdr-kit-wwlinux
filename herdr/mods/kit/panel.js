@@ -1,7 +1,8 @@
 // What the files and changes views share: which folder the thread on screen works in, and what changed there.
 import { div } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle, Scrollbar } from "gpui-base";
-import { checking, panes, spaces, window } from "herdr";
+import { checking, window } from "herdr";
+import { panes, spaces } from "./host.js";
 import { Folders } from "./folders.js";
 import { keep } from "./known.js";
 import { T } from "./lang.js";

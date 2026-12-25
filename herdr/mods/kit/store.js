@@ -1,5 +1,7 @@
 // Pins, the chosen project and the way from a click to an open thread.
-import { closeOverlay, openOverlay, agents, exec, home, layout, notify, panes, pickFolder, props, run, setShared, settings, shared, spaces, terminals, window } from "herdr";
+import { closeOverlay, openOverlay, exec, layout, notify, props, run, setShared, settings, shared, window } from "herdr";
+import { agents, home, panes, pickFolder, spaces, terminals, WIN, BIN } from "./host.js";
+import { drive } from "./paths.js";
 import { ready } from "./agents.js";
 import { lang, T } from "./lang.js";
 import { buildProjects, buildThreads, guestsOf, heir, LOOK, turned, UNREAD, usedOf } from "./model.js";
@@ -326,13 +328,13 @@ export function openFile(root, path, more = {}) {
   showPanel("files", true);
 }
 /** To the program the system has for it: a site to the person's own browser. */
-export const outside = what => { if (what) (on().wsl ? sh('case "$1" in *://*|mailto:*) rundll32.exe url.dll,FileProtocolHandler "$1" ;; *) explorer.exe "$(wslpath -w "$1")" ;; esac', what) : exec(on().mac ? "open" : "xdg-open", [what])).catch(() => {}); };
+export const outside = what => { if (what) (on().win ? exec("rundll32.exe", ["url.dll,FileProtocolHandler", drive(what) ? what.replaceAll("/", "\\") : what]) : on().wsl ? sh('case "$1" in *://*|mailto:*) rundll32.exe url.dll,FileProtocolHandler "$1" ;; *) explorer.exe "$(wslpath -w "$1")" ;; esac', what) : exec(on().mac ? "open" : "xdg-open", [what])).catch(() => {}); };
 /** Herdr on Windows runs what we start inside its Linux, `wsl`; the programs of Windows can be called from there. */
-export const on = () => ({ mac: window()?.platform === "macos", wsl: Boolean(settings()?.wsl) });
+export const on = () => ({ mac: window()?.platform === "macos", wsl: Boolean(settings()?.wsl), win: WIN() });
 const sh = (script, ...args) => exec("sh", ["-c", script, "sh", ...args]);
 /** A file in the program that shows folders, and what that is called. */
-export const reveal = path => { (on().mac ? exec("open", ["-R", path]) : on().wsl ? sh('explorer.exe "/select,$(wslpath -w "$1")"', path) : sh('xdg-open "$(dirname "$1")"', path)).catch(() => {}); };
-export const revealed = () => on().mac ? T("Show in Finder") : on().wsl ? T("Show in Explorer") : T("Show in the file manager");
+export const reveal = path => { (on().win ? exec(BIN, ["reveal", path]) : on().mac ? exec("open", ["-R", path]) : on().wsl ? sh('explorer.exe "/select,$(wslpath -w "$1")"', path) : sh('xdg-open "$(dirname "$1")"', path)).catch(() => {}); };
+export const revealed = () => on().mac ? T("Show in Finder") : on().wsl || on().win ? T("Show in Explorer") : T("Show in the file manager");
 /** Files an agent refers to open here, sites and what belongs to other programs, such as a letter, outside. */
 export function openLink(url) {
   const to = leads(url), out = to?.page ?? to?.out;

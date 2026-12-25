@@ -1,7 +1,8 @@
 // The terminal of the right panel: the tabs above it and what stands there without one. The terminals themselves are blocks of the layout, see slots.js.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { exec, focused, hc, home, layout, run, terminals } from "herdr";
+import { exec, hc, layout, run } from "herdr";
+import { focused, home, terminals, BIN } from "./host.js";
 import { Engine } from "./engine.js";
 import { hint } from "./keys.js";
 import { known } from "./known.js";
@@ -78,7 +79,7 @@ export class Side {
     if (this.busy) return;
     this.busy = true;
     try {
-      if ((await exec("/bin/test", ["-d", at.cwd])).code) return store.say(T("Couldn't open a terminal"), T`The folder is gone: ${at.cwd}`);
+      if ((await exec(BIN, ["isdir", at.cwd])).code) return store.say(T("Couldn't open a terminal"), T`The folder is gone: ${at.cwd}`);
       const blocks = store.node("side-view").children.map(c => Number(c.id.slice(5))).filter(Boolean), r = room(sides(terminals()), blocks, seen());
       if (!r && blocks.length < SLOTS) { await mend(); return store.askSide(true); }
       if (!r) return store.say(T("Couldn't open a terminal"), T("Something runs in every one of them. Close one"));

@@ -1,7 +1,8 @@
 // The lists that open on "/" and "@" in a field whose words go to an agent: the message, a comment on the code.
 import { div } from "gpui-kit";
 import { h_flex, v_flex, Popup, ScrollHandle } from "gpui-base";
-import { home, window as shell } from "herdr";
+import { window as shell } from "herdr";
+import { home } from "./host.js";
 import { known } from "./known.js";
 import { T } from "./lang.js";
 import { base, only } from "./model.js";

@@ -1,7 +1,8 @@
 // The chat in the middle: a new one, or a conversation with an agent.
 import { div } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState, ScrollHandle, Scrollbar } from "gpui-base";
-import { checking, home, pickFiles, window } from "herdr";
+import { checking, window } from "herdr";
+import { home, pickFiles, WIN } from "./host.js";
 import { Chats } from "./chats.js";
 import { action } from "./comments.js";
 import { bindKeys, chip, Composer } from "./composer.js";
@@ -741,7 +742,7 @@ export class Chat {
         ...(this.every && fit.length > few.length ? [div().px(9).py(6).flex_none().text_size(12).text_color(t.dim).child(T`And ${fit.length - few.length} more, narrow the search`)] : []),
         ...(!this.every && few.length < models.length ? [h_flex().id("kit-models-all").h(29).px(9).flex_none().items_center().rounded(8).cursor_pointer().text_size(12.5).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => { this.every = true; cx.notify(); }).child(T`${models.length - few.length} more`)] : []),
         ...(!models.length || said ? [v_flex().p(9).gap(8).flex_none().items_start().text_color(t.dim).child(div().line_height("18px").child(said || (said === null ? T("The agent chooses the model itself") : T("Asking for the list of models…"))))
-          .children(this.offered?.get(`why:${agent}:`) === "login" ? [action(t, "kit-agent-login", T("Log in"), false, () => { this.menus.close(); store.start(p.state?.project ?? store.draft().project ?? null, loginOf(agent), p.cwd ?? home()); })] : [])] : []),
+          .children(this.offered?.get(`why:${agent}:`) === "login" ? [action(t, "kit-agent-login", T("Log in"), false, () => { this.menus.close(); store.start(p.state?.project ?? store.draft().project ?? null, loginOf(agent, WIN()), p.cwd ?? home()); })] : [])] : []),
         ...(efforts.length ? [line(t), ...chips(T("Effort"), "effort", efforts.map(e => ({ id: e, name: EFFORTS[e] ?? e })), effort)] : []),
         ...(speeds.length ? [line(t), ...chips(T("Speed"), "speed", speeds, speed.id),
           div().px(9).pb(6).flex_none().text_size(12).line_height("16px").text_color(t.dim).child(agent === "claude" ? T("Fast is paid from usage credits, beyond the plan") : T("A faster answer uses up the limits sooner"))] : []),
@@ -763,7 +764,7 @@ export class Chat {
     return [
       !here().length ? div().px(9).pt(6).pb(5).flex_none().line_height("18px").text_color(t.dim).child(T("There are no agents yet. Choose one to install: a terminal will open")) : h_flex().id("kit-agent-back").h(30).px(7).gap(7).flex_none().items_center().rounded(8).cursor_pointer().text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => { this.more = false; cx.notify(); }).child(icon("chevron-left", 13)).child(T("Install in a terminal")),
       line(t),
-      ...absent().map(a => this.menus.item(t, `kit-install-${a.id}`, false, a.name, null, () => store.start(null, a.install ? inShell(a.install) : null, home()), programIcon(t, { agent: a.id }, 14)).tooltip(a.install ?? a.name)),
+      ...absent().map(a => this.menus.item(t, `kit-install-${a.id}`, false, a.name, null, () => store.start(null, a.install ? inShell(a.install, WIN()) : null, home()), programIcon(t, { agent: a.id }, 14)).tooltip(a.install ?? a.name)),
     ];
   }
 

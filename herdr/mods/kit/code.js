@@ -1,5 +1,6 @@
 // Lines, comments and colors of code. Pure: no Herdr here, tests/code.test.ts runs it.
 import { T } from "./lang.js";
+import { isAbs } from "./paths.js";
 
 /** Lines (from 1) a selection covers. One that ends at the very start of a line doesn't take that line. */
 export function linesOf(text, { start, end }) {
@@ -51,7 +52,7 @@ const QUOTE = 14;
 export function format(notes, home) {
   return [...notes].sort((x, y) => x.path.localeCompare(y.path) || x.a - y.a).map(n => {
     const q = n.quote.split("\n"), cut = q.length > QUOTE ? [...q.slice(0, QUOTE), "…"] : q;
-    return T`${n.root === home || n.path.startsWith("/") ? "" : `${n.root}/`}${n.path}:${n.a}${n.b > n.a ? `-${n.b}` : ""}${n.old ? T(" (deleted lines)") : ""}${n.lost ? T(" (the code here has changed since, the numbers are old)") : ""}\n${cut.map(l => `> ${l}`).join("\n")}\n\nComment: ${n.text}`;
+    return T`${n.root === home || isAbs(n.path) ? "" : `${n.root}/`}${n.path}:${n.a}${n.b > n.a ? `-${n.b}` : ""}${n.old ? T(" (deleted lines)") : ""}${n.lost ? T(" (the code here has changed since, the numbers are old)") : ""}\n${cut.map(l => `> ${l}`).join("\n")}\n\nComment: ${n.text}`;
   }).join("\n\n");
 }
 

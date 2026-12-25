@@ -1,6 +1,7 @@
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { checking, exec, nextCommand, panes, pickFolder, playSound, run, spaces, window } from "herdr";
+import { checking, exec, nextCommand, playSound, run, window } from "herdr";
+import { panes, pickFolder, spaces, BIN } from "./host.js";
 import { Chats } from "./chats.js";
 import { Engine } from "./engine.js";
 import { Folders } from "./folders.js";
@@ -137,7 +138,7 @@ export class Bar {
     },
     start: async r => {
       // The folder of an old thread may be gone by now.
-      if ((await exec("/bin/test", ["-d", r.folder])).code) return store.say(T("Couldn't open a terminal"), T`The folder is gone: ${r.folder}`);
+      if ((await exec(BIN, ["isdir", r.folder])).code) return store.say(T("Couldn't open a terminal"), T`The folder is gone: ${r.folder}`);
       const folder = r.tree ? (await this.engine.call("git.new_tree", { root: r.folder, title: "terminal", from: r.tree.from ?? undefined })).path : r.folder;
       await this.start(r.project ?? await this.projectOf(folder), r.argv, folder);
     },

@@ -1,7 +1,7 @@
 // Files that aren't text to edit, and texts that have a look: tables, pages, pictures, sound. The engine makes them into what the window can draw.
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle, Scrollbar } from "gpui-base";
-import { appHome } from "herdr";
+import { appHome } from "./host.js";
 import { isMarkdown } from "./code.js";
 import { action } from "./comments.js";
 import { codeFont } from "./font.js";

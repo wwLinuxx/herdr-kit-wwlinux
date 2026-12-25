@@ -1,6 +1,6 @@
 import { div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { appHome, home } from "herdr";
+import { appHome, home } from "./host.js";
 import { T } from "./lang.js";
 import { linkPaths } from "./markdown.js";
 import { HUES, hueOf, initials } from "./model.js";

@@ -1,5 +1,6 @@
 // What is pressed with ⌘ (Ctrl) in a terminal opens on the right, as from a chat: a file. A site is for the browser of the person, Herdr sends it there.
-import { home, terminals } from "herdr";
+import { home, terminals } from "./host.js";
+import { posix } from "./paths.js";
 import { sides } from "./slots.js";
 import { openFile, openLink } from "./store.js";
 import { leads, resolve } from "./talk.js";
@@ -20,7 +21,7 @@ export function handleLink({ link, source }) {
     return "handled";
   }
   if (link.kind !== "file" || source.machine) return "pass";
-  const path = link.path ?? inSide(link, source.terminal);
+  const path = posix(link.path) ?? inSide(link, source.terminal);
   if (!path) return "pass";
   openFile(null, path, link.line ? { a: link.line } : {});
   return "handled";
