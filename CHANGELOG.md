@@ -6,6 +6,14 @@ What changes for the people who use herdr-kit. The format is [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.7.0-wwlinux.1] - 2026-12-25
+
+### Added
+
+- This is the first release of the fork [wwLinuxx/herdr-kit-wwlinux](https://github.com/wwLinuxx/herdr-kit-wwlinux), made from herdr-kit 0.7.0 of Kirill Sachkov.
+- **Native Windows, without WSL.** The engine and the window run as Windows programs with the agents installed in Windows. What does not work there: [docs/windows.md](docs/windows.md#what-does-not-work).
+- **Installing on Windows with one line**, `install.ps1`, and one document for an agent on all three systems, [INSTALL.md](INSTALL.md).
+
 ## [0.7.0] - 2026-12-25
 
 ### Added
@@ -118,7 +126,8 @@ The first release. Tested with Herdr 0.1.21 on macOS (Apple Silicon) and Linux.
 
 The texts of the window are in Russian.
 
-[Unreleased]: https://github.com/KirillSachkov/herdr-kit/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/wwLinuxx/herdr-kit-wwlinux/compare/v0.7.0-wwlinux.1...HEAD
+[0.7.0-wwlinux.1]: https://github.com/wwLinuxx/herdr-kit-wwlinux/releases/tag/v0.7.0-wwlinux.1
 [0.7.0]: https://github.com/KirillSachkov/herdr-kit/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/KirillSachkov/herdr-kit/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/KirillSachkov/herdr-kit/compare/v0.5.0...v0.6.0

@@ -1,11 +1,11 @@
 [package]
 name = "herdr-kit"
-version = "0.7.0"
+version = "0.7.0-wwlinux.1"
 edition = "2024"
 rust-version = "1.92"
 license = "MIT"
 description = "Threads, one chat for Claude Code, Codex, OpenCode and other agents, files and changes for the Herdr desktop app"
-repository = "https://github.com/KirillSachkov/herdr-kit"
+repository = "https://github.com/wwLinuxx/herdr-kit-wwlinux"
 publish = false
 
 [[bin]]

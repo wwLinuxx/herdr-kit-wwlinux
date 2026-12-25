@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+## [0.7.0-wwlinux.1] - 2026-12-25
+
+### Добавлено
+
+- Первый выпуск форка [wwLinuxx/herdr-kit-wwlinux](https://github.com/wwLinuxx/herdr-kit-wwlinux), сделанного из herdr-kit 0.7.0 Кирилла Сачкова.
+- **Нативная Windows, без WSL.** Движок и окно работают программами Windows с агентами, установленными в Windows. Что там не работает: [docs/windows.ru.md](docs/windows.ru.md#что-не-работает).
+- **Установка в Windows одной строкой**, `install.ps1`, и один документ для агента на все три системы, [INSTALL.ru.md](INSTALL.ru.md).
+
 ## [0.7.0] - 2026-12-25
 
 ### Добавлено
@@ -118,7 +126,8 @@
 
 Тексты окна – на русском.
 
-[Unreleased]: https://github.com/KirillSachkov/herdr-kit/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/wwLinuxx/herdr-kit-wwlinux/compare/v0.7.0-wwlinux.1...HEAD
+[0.7.0-wwlinux.1]: https://github.com/wwLinuxx/herdr-kit-wwlinux/releases/tag/v0.7.0-wwlinux.1
 [0.7.0]: https://github.com/KirillSachkov/herdr-kit/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/KirillSachkov/herdr-kit/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/KirillSachkov/herdr-kit/compare/v0.5.0...v0.6.0
