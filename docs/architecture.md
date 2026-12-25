@@ -107,7 +107,9 @@ The source language is English, right in the code. Russian lies in dictionaries 
 
 ## Windows
 
-Herdr for Windows keeps the window in Windows and the agents in Linux (WSL), and the mod runs programs there too. So the engine on Windows is an ordinary Linux build, and `windows.rs` brings the two sides together: it translates `C:\…` and `\\wsl.localhost\…` into Linux paths, finds the Herdr folder and `herdr-app.exe`, takes the Windows clipboard. The window connects to `127.0.0.1`, WSL 2 forwards the port itself. Files and links are opened outside by `explorer.exe` and `rundll32.exe`.
+The engine is also a Windows program of its own (no WSL). `os.rs` and `kin_windows.rs` hold what differs from Unix: a job object for each agent, a hidden daemon, hard links for the helper commands. All paths it gives the window have forward slashes and a capital drive; the mod writes Herdr's paths the same way (`paths.js`, `host.js`). Live pages (`web.rs`) are replaced by `web_none.rs`.
+
+The other way, with WSL: Herdr for Windows keeps the window in Windows and the agents in Linux (WSL), and the mod runs programs there too. So the engine on Windows is an ordinary Linux build, and `windows.rs` brings the two sides together: it translates `C:\…` and `\\wsl.localhost\…` into Linux paths, finds the Herdr folder and `herdr-app.exe`, takes the Windows clipboard. The window connects to `127.0.0.1`, WSL 2 forwards the port itself. Files and links are opened outside by `explorer.exe` and `rundll32.exe`.
 
 ## Pages
 

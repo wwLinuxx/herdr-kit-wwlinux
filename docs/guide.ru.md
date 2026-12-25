@@ -2,7 +2,7 @@
 
 [English](guide.md) · Русский
 
-Как пользоваться herdr-kit после [установки](../README.ru.md#установка). Клавиши названы как на Mac; у Linux и Windows они [свои](#клавиши).
+Как пользоваться herdr-kit после [установки](../README.ru.md#установка-одним-промптом). Клавиши названы как на Mac; у Linux и Windows они [свои](#клавиши).
 
 ## Первый тред
 
@@ -139,4 +139,4 @@
 - Вернуть обычное окно Herdr: `herdr-app do layout.switch --name main`, обратно – `--name kit`.
 - Удалить: `~/.local/bin/herdr-kitd remove`.
 
-Что-то не работает – [таблица в инструкции по установке](../INSTALL.ru.md#если-что-то-не-так), дальше [задача на GitHub](https://github.com/KirillSachkov/herdr-kit/issues/new/choose).
+Что-то не работает – [таблица в инструкции по установке](../INSTALL.ru.md#если-что-то-не-так), дальше [задача на GitHub](https://github.com/wwLinuxx/herdr-kit-wwlinux/issues/new/choose).

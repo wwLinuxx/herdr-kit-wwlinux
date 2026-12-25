@@ -13,7 +13,7 @@ body:
     id: versions
     attributes:
       label: Versions · Версии
-      description: "Paste the output · Вставь вывод: `~/.local/bin/herdr-kitd --version; herdr-app --version; uname -sm`"
+      description: "Paste the output · Вставь вывод: `~/.local/bin/herdr-kitd --version; herdr-app --version; uname -sm` (Windows, PowerShell: `& \"$env:USERPROFILE\\.local\\bin\\herdr-kitd.exe\" --version; [Environment]::OSVersion.VersionString`)"
       render: text
     validations:
       required: true

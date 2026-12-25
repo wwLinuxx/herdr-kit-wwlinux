@@ -10,6 +10,7 @@ English · [Русский](testing.ru.md)
 | Agents over ACP: conversation, access, stopping, history, terminal | `bun tests/acp.ts` | 30 s |
 | Load, broken agents, a crash of the engine | `bun tests/load.ts` | a minute |
 | Installing, updating, removing: `install.sh`, `herdr-kitd setup` and `remove` | `bun tests/install.ts` | 3 s |
+| Installing on Windows: `install.ps1`, `.github/pack.ps1` | `bun tests/install-windows.ts` | 20 s |
 | Herdr loads the mod | `herdr-app check herdr/mods/kit` | 1 s |
 | The real Claude and Codex | `bun tests/live-chat.ts`, `bun tests/live-agents.ts`, `bun tests/live-visual.ts` | a minute when run together |
 | Speed on your own folders | `bun tests/live.ts <folder>…` | a minute |
@@ -18,7 +19,7 @@ English · [Русский](testing.ru.md)
 
 All but the first two and `check` take the engine from `target/release/herdr-kitd`. `cargo test` doesn't rebuild it: run `cargo build --release` first.
 
-The first six rows run in CI: on Linux after every push, on macOS also in a pull request and before a release. The `live-*` checks spend the limits of a person: run them when the talk with agents has changed, and pass words to take a part: `bun tests/live-agents.ts threads`.
+The first six rows run in CI: on Linux after every push, on macOS also in a pull request and before a release. A Windows job runs the first two, the engine build and `install-windows.ts`; `cargo test` there needs `sh` of Git on the PATH. The `live-*` checks spend the limits of a person: run them when the talk with agents has changed, and pass words to take a part: `bun tests/live-agents.ts threads`.
 
 `tests/lang.test.ts` and the tests of `lang.rs` check the dictionaries: every text has a Russian one, none is left over, Cyrillic stands in them only. They also compare the English and Russian documents: the same number of headings, table rows and code blocks.
 
@@ -71,7 +72,7 @@ Claude's place is taken by `tests/fake-claude.ts`, which speaks the protocol of 
 
 ## Windows
 
-`windows.yml` puts a Linux, Herdr and herdr-kit on a clean Windows by the steps of the [instruction](windows.md) and checks the window, a conversation with a stand-in, paths, the clipboard and keys (`tests/windows.ps1`). It runs before every release, and by hand when `setup.rs`, `windows.rs`, `install.sh` or the table of keys has changed. Pictures of the window are in the artifact `windows`: look at them, the script doesn't see everything.
+`windows.yml` puts a Linux, Herdr and herdr-kit on a clean Windows by the steps of the [instruction](windows.md) and checks the window, a conversation with a stand-in, paths, the clipboard and keys (`tests/windows.ps1`). It is started by hand only: run it when `setup.rs`, `windows.rs`, `install.sh` or the table of keys has changed. Pictures of the window are in the artifact `windows`: look at them, the script doesn't see everything.
 
 ## What to check with a mouse
 

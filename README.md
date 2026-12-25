@@ -1,14 +1,42 @@
 # herdr-kit
 
-English · [Русский](README.ru.md)
+English · [Русский](README.ru.md) · [O‘zbekcha](README.uz.md)
 
-[![Test](https://github.com/KirillSachkov/herdr-kit/actions/workflows/test.yml/badge.svg)](https://github.com/KirillSachkov/herdr-kit/actions/workflows/test.yml) [![Release](https://img.shields.io/github/v/release/KirillSachkov/herdr-kit)](https://github.com/KirillSachkov/herdr-kit/releases/latest) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Test](https://github.com/wwLinuxx/herdr-kit-wwlinux/actions/workflows/test.yml/badge.svg)](https://github.com/wwLinuxx/herdr-kit-wwlinux/actions/workflows/test.yml) [![Release](https://img.shields.io/github/v/release/wwLinuxx/herdr-kit-wwlinux)](https://github.com/wwLinuxx/herdr-kit-wwlinux/releases/latest) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+> **A fork of [KirillSachkov/herdr-kit](https://github.com/KirillSachkov/herdr-kit).** Kirill Sachkov made herdr-kit: the window, the engine and these documents are that work, thank you. This fork adds **native Windows, without WSL**, with a one-line installer there. Problems with the fork go to [its issues](https://github.com/wwLinuxx/herdr-kit-wwlinux/issues), not to the author of the original.
+
+## Install with one prompt
+
+Copy this into any agent (Claude Code, OpenCode, Codex…). The same words on Windows, macOS and Linux:
+
+```text
+Install herdr-kit on this computer by following https://raw.githubusercontent.com/wwLinuxx/herdr-kit-wwlinux/main/INSTALL.md
+```
+
+Or by yourself, one line:
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/wwLinuxx/herdr-kit-wwlinux/main/install.ps1 | iex
+```
+
+```sh
+# macOS, Linux
+curl -fsSL https://raw.githubusercontent.com/wwLinuxx/herdr-kit-wwlinux/main/install.sh | sh
+```
+
+You need the [Herdr desktop app](https://herdr.dev), opened at least once, on Windows x64, macOS with Apple Silicon or Linux, and at least one [agent](#agents) with your login. Turn the look on with `herdr-app do layout.switch --name kit`, back with `--name main`; on Windows the [full path to herdr-app](docs/windows.md#install) is needed.
+
+The scripts are short ([install.ps1](install.ps1), [install.sh](install.sh)). Each downloads the [release](https://github.com/wwLinuxx/herdr-kit-wwlinux/releases/latest), compares its checksum and puts it in place. The same line updates. Tested with Herdr 0.1.21. [From the source](CONTRIBUTING.md#building) it also builds on Intel Macs.
+
+On macOS and Linux HTML files and videos are shown by the Chrome, Edge, Brave or Chromium you have, in a profile of its own; some sound and rare videos need `ffmpeg`. Old Word files, RTF and Apple's own formats open on macOS only.
 
 **A calmer [Herdr](https://herdr.dev) for people who work with several coding agents at once.** Open threads on the left, one chat for Claude Code, Codex, OpenCode, Kimi and others in the middle, files and changes on the right. It is a separate layout: Herdr's own window stays as it is, one command away.
 
 ![A thread with a child under it, the chat and the changes](docs/images/changes-light.png)
 
-The window speaks English and Russian. Runs on macOS, Linux and [Windows](docs/windows.md).
+The window speaks English and Russian. Runs on Windows ([what differs](docs/windows.md)), macOS and Linux.
 
 ## What it does
 
@@ -25,27 +53,6 @@ The window speaks English and Russian. Runs on macOS, Linux and [Windows](docs/w
 - **Drawings in answers:** charts, sliders with formulas, diagrams, tables.
 
 ![An answer with sliders and a chart, dark theme](docs/images/chat-dark.png)
-
-## Install
-
-You need the [Herdr desktop app](https://herdr.dev), opened at least once, on macOS with Apple Silicon, Linux or Windows with WSL, and at least one [agent](#agents) with your login.
-
-**With your agent.** Tell Claude Code, Codex or any other:
-
-> Install herdr-kit for me: follow https://github.com/KirillSachkov/herdr-kit/blob/main/INSTALL.md
-
-**By yourself.**
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/KirillSachkov/herdr-kit/main/install.sh | sh
-herdr-app do layout.switch --name kit    # back: --name main
-```
-
-**On Windows** the kit lives in Linux, beside your agents: run the same line in its terminal. [Step by step](docs/windows.md).
-
-The script is [short](install.sh): it downloads the [release](https://github.com/KirillSachkov/herdr-kit/releases/latest), compares its checksum and puts it in place. The same line updates. Tested with Herdr 0.1.21. [From the source](CONTRIBUTING.md#building) it also builds on Intel Macs.
-
-HTML files and videos are shown by the Chrome, Edge, Brave or Chromium you have, in a profile of its own; some sound and rare videos need `ffmpeg`. Old Word files, RTF and Apple's own formats open on macOS only.
 
 ## Use
 

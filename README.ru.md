@@ -1,12 +1,40 @@
 # herdr-kit
 
-[English](README.md) · Русский
+[English](README.md) · Русский · [O‘zbekcha](README.uz.md)
 
-[![Test](https://github.com/KirillSachkov/herdr-kit/actions/workflows/test.yml/badge.svg)](https://github.com/KirillSachkov/herdr-kit/actions/workflows/test.yml) [![Release](https://img.shields.io/github/v/release/KirillSachkov/herdr-kit)](https://github.com/KirillSachkov/herdr-kit/releases/latest) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Test](https://github.com/wwLinuxx/herdr-kit-wwlinux/actions/workflows/test.yml/badge.svg)](https://github.com/wwLinuxx/herdr-kit-wwlinux/actions/workflows/test.yml) [![Release](https://img.shields.io/github/v/release/wwLinuxx/herdr-kit-wwlinux)](https://github.com/wwLinuxx/herdr-kit-wwlinux/releases/latest) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+> **Это форк [KirillSachkov/herdr-kit](https://github.com/KirillSachkov/herdr-kit).** herdr-kit сделал Кирилл Сачков: окно, движок и эти документы — его работа, спасибо. Форк добавляет **нативную Windows, без WSL**, и установку там одной строкой. О проблемах форка пишите в [его задачи](https://github.com/wwLinuxx/herdr-kit-wwlinux/issues), а не автору оригинала.
+
+## Установка одним промптом
+
+Скопируйте это любому агенту (Claude Code, OpenCode, Codex…). Слова одни и те же на Windows, macOS и Linux:
+
+```text
+Install herdr-kit on this computer by following https://raw.githubusercontent.com/wwLinuxx/herdr-kit-wwlinux/main/INSTALL.md
+```
+
+Или сами, одной строкой:
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/wwLinuxx/herdr-kit-wwlinux/main/install.ps1 | iex
+```
+
+```sh
+# macOS, Linux
+curl -fsSL https://raw.githubusercontent.com/wwLinuxx/herdr-kit-wwlinux/main/install.sh | sh
+```
+
+Нужно [приложение Herdr](https://herdr.dev), открытое хотя бы раз, на Windows x64, macOS с Apple Silicon или Linux, и хотя бы один [агент](#агенты), где вы уже вошли в аккаунт. Включить вид: `herdr-app do layout.switch --name kit`, обратно `--name main`; в Windows нужен [полный путь к herdr-app](docs/windows.ru.md#установить).
+
+Скрипты короткие ([install.ps1](install.ps1), [install.sh](install.sh)). Каждый скачивает [выпуск](https://github.com/wwLinuxx/herdr-kit-wwlinux/releases/latest), сверяет контрольную сумму и ставит на место. Та же строка обновляет. Проверено на Herdr 0.1.21. [Из исходников](CONTRIBUTING.ru.md#сборка) собирается и на Mac с Intel.
+
+На macOS и Linux HTML-файлы и видео показывает установленный Chrome, Edge, Brave или Chromium, в отдельном профиле; для части звука и редких видео нужен `ffmpeg`. Старые файлы Word, RTF и форматы Apple открываются только на macOS.
 
 **Спокойный [Herdr](https://herdr.dev) для тех, у кого работает сразу несколько агентов.** Слева открытые треды, посередине один чат для Claude Code, Codex, OpenCode, Kimi и других, справа файлы и изменения. Это отдельная раскладка: обычное окно Herdr остаётся как было, вернуться к нему можно одной командой.
 
-Окно говорит по-русски и по-английски. Работает на macOS, Linux и [Windows](docs/windows.ru.md).
+Окно говорит по-русски и по-английски. Работает на Windows ([что отличается](docs/windows.ru.md)), macOS и Linux.
 
 ![Тред с дочерним, чат и изменения](docs/images/changes-light.ru.png)
 
@@ -25,27 +53,6 @@
 - **Рисунки в ответах:** графики, ползунки с формулами, схемы, таблицы.
 
 ![Ответ с ползунками и графиком, тёмная тема](docs/images/chat-dark.ru.png)
-
-## Установка
-
-Нужны [приложение Herdr](https://herdr.dev), открытое хотя бы раз, на macOS с Apple Silicon, Linux или Windows с WSL, и хотя бы один [агент](#агенты), где ты уже вошёл в аккаунт.
-
-**Через своего агента.** Скажи Claude Code, Codex или любому другому:
-
-> Поставь мне herdr-kit по инструкции https://github.com/KirillSachkov/herdr-kit/blob/main/INSTALL.ru.md
-
-**Самому.**
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/KirillSachkov/herdr-kit/main/install.sh | sh
-herdr-app do layout.switch --name kit    # обратно: --name main
-```
-
-**На Windows** herdr-kit живёт в Linux, рядом с агентами: выполни ту же строку в его терминале. [По шагам](docs/windows.ru.md).
-
-[Скрипт](install.sh) короткий: скачивает [выпуск](https://github.com/KirillSachkov/herdr-kit/releases/latest), сверяет контрольную сумму и ставит на место. Та же строка обновляет. Проверено на Herdr 0.1.21. [Из исходников](CONTRIBUTING.ru.md#сборка) собирается и на Mac с Intel.
-
-HTML-файлы и видео показывает установленный Chrome, Edge, Brave или Chromium, в отдельном профиле; для части звука и редких видео нужен `ffmpeg`. Старые файлы Word, RTF и форматы Apple открываются только на macOS.
 
 ## Как пользоваться
 

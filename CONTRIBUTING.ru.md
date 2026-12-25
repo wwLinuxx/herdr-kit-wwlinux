@@ -4,7 +4,7 @@
 
 Задачи и pull request приветствуются, на английском или русском.
 
-- **Что-то сломалось:** открой [сообщение об ошибке](https://github.com/KirillSachkov/herdr-kit/issues/new/choose). Больше всего помогают версии и последние строки лога.
+- **Что-то сломалось:** открой [сообщение об ошибке](https://github.com/wwLinuxx/herdr-kit-wwlinux/issues/new/choose). Больше всего помогают версии и последние строки лога.
 - **Есть идея:** открой задачу до того, как писать код. Что окно делает и чего не делает, [решено намеренно](docs/decisions.ru.md), и было бы жаль выбрасывать работу.
 - **Мелкая правка:** сразу открывай pull request.
 
@@ -13,8 +13,9 @@
 Нужны [приложение Herdr](https://herdr.dev), [Rust](https://rustup.rs) 1.92+ и, для тестов, [Bun](https://bun.sh).
 
 ```sh
-git clone https://github.com/KirillSachkov/herdr-kit && cd herdr-kit
+git clone https://github.com/wwLinuxx/herdr-kit-wwlinux && cd herdr-kit-wwlinux
 ./install.sh        # собирает движок и ставит его вместе с модом в твой Herdr
+# Windows: powershell -ExecutionPolicy Bypass -File .\install.ps1   (Rust нужны инструменты сборки C++ из Visual Studio)
 ```
 
 После правки в `herdr/mods/kit/` или `src/` запусти его снова. Окно перезагрузится само.

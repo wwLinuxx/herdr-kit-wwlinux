@@ -18,13 +18,13 @@ Reply to the owner, write issues and commits in Russian. Everything else has Eng
 | The chat, an agent's protocol, the engine | [docs/architecture.md](docs/architecture.md), sections Engine and Chat |
 | Anything drawn in the window | [docs/architecture.md](docs/architecture.md), sections Window, Motion and Speed, then `~/.config/herdr-app/AGENTS.md`: Herdr's own guide to mods |
 | A key, or what a key closes | [docs/architecture.md](docs/architecture.md), section Keys, then `herdr/mods/kit/bindings.js` |
-| Herdr on Windows | [docs/windows.md](docs/windows.md), `src/windows.rs` |
+| Windows, native and with WSL | [docs/windows.md](docs/windows.md), `src/os.rs`, `src/kin_windows.rs`, `herdr/mods/kit/paths.js` and `host.js`, `src/windows.rs` (WSL) |
 | What agents of the chat are told | `herdr/agent/skills/`, with the `writing-for-agents` skill |
-| Installing, updating, removing | `src/setup.rs`, `install.sh`, [INSTALL.md](INSTALL.md) |
+| Installing, updating, removing | `src/setup.rs`, `install.sh`, `install.ps1`, [INSTALL.md](INSTALL.md) |
 | Which check to run, the bench | [docs/testing.md](docs/testing.md) |
 | A choice of behaviour or looks, a new feature | [docs/decisions.md](docs/decisions.md) |
 
-Open work and ideas are the [GitHub issues](https://github.com/KirillSachkov/herdr-kit/issues). An issue labelled `proposal` waits for the owner's yes. An unfinished piece of work leaves its state and the next step in its issue.
+Open work and ideas are the [GitHub issues](https://github.com/wwLinuxx/herdr-kit-wwlinux/issues). An issue labelled `proposal` waits for the owner's yes. An unfinished piece of work leaves its state and the next step in its issue.
 
 ## Rules
 
@@ -41,7 +41,7 @@ Open work and ideas are the [GitHub issues](https://github.com/KirillSachkov/her
 2. Run the checks that [docs/testing.md](docs/testing.md) names for what you touched. What is seen is also tried with a mouse on the bench: `bench/bench`. The owner's screen, mouse and running threads stay theirs.
 3. Update the document that describes the behaviour, in the same commit, and `CHANGELOG.md` under Unreleased when users will notice.
 4. Commit and push to `main`, then check that CI is green. It runs on Linux; for macOS the same tests on this Mac count, and a release runs them on both.
-5. `./install.sh`, which builds from the source in a clone, puts it into the owner's Herdr; bring `main` up to date first. A change in `src/` restarts the engine, so the script refuses while an agent works: wait for it, `--now` needs the owner's yes. If you yourself run in a chat of Herdr, the busy one is you: finish the turn with the command for the owner. Then `herdr-app status` has empty `errors`.
+5. `./install.sh` (on Windows `install.ps1`), which builds from the source in a clone, puts it into the owner's Herdr; bring `main` up to date first. A change in `src/` restarts the engine, so the script refuses while an agent works: wait for it, `--now` needs the owner's yes. If you yourself run in a chat of Herdr, the busy one is you: finish the turn with the command for the owner. Then `herdr-app status` has empty `errors`.
 
 An assigned change includes its commit, push, install and, when users will notice it, a [release](#release). Ask the owner before: a change of what [docs/decisions.md](docs/decisions.md) says, a new dependency on an outside service, a change of the repository's settings, deleting anything in `~/.local/state/herdr-kit` or `~/.config/herdr-app`.
 

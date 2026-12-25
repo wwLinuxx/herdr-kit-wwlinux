@@ -2,7 +2,7 @@
 
 English · [Русский](guide.ru.md)
 
-How to use herdr-kit once it is [installed](../README.md#install). The keys named here are those of a Mac; Linux and Windows have [their own](#keys).
+How to use herdr-kit once it is [installed](../README.md#install-with-one-prompt). The keys named here are those of a Mac; Linux and Windows have [their own](#keys).
 
 ## The first thread
 
@@ -139,4 +139,4 @@ The window speaks the language of your system, English or Russian. To choose: th
 - Herdr's own window: `herdr-app do layout.switch --name main`; back with `--name kit`.
 - To remove: `~/.local/bin/herdr-kitd remove`.
 
-Something doesn't work? See the [table in the installation guide](../INSTALL.md#when-something-is-wrong), then open an [issue](https://github.com/KirillSachkov/herdr-kit/issues/new/choose).
+Something doesn't work? See the [table in the installation guide](../INSTALL.md#when-something-is-wrong), then open an [issue](https://github.com/wwLinuxx/herdr-kit-wwlinux/issues/new/choose).

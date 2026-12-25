@@ -4,7 +4,7 @@ English · [Русский](CONTRIBUTING.ru.md)
 
 Issues and pull requests are welcome, in English or Russian.
 
-- **Something is broken:** open a [bug report](https://github.com/KirillSachkov/herdr-kit/issues/new/choose). The versions and the last lines of the log help most.
+- **Something is broken:** open a [bug report](https://github.com/wwLinuxx/herdr-kit-wwlinux/issues/new/choose). The versions and the last lines of the log help most.
 - **An idea:** open an issue before the code. What the window does and doesn't do is [decided on purpose](docs/decisions.md), and it would be a pity to throw work away.
 - **A small fix:** go straight to a pull request.
 
@@ -13,8 +13,9 @@ Issues and pull requests are welcome, in English or Russian.
 You need the [Herdr app](https://herdr.dev), [Rust](https://rustup.rs) 1.92+ and, for the tests, [Bun](https://bun.sh).
 
 ```sh
-git clone https://github.com/KirillSachkov/herdr-kit && cd herdr-kit
+git clone https://github.com/wwLinuxx/herdr-kit-wwlinux && cd herdr-kit-wwlinux
 ./install.sh        # builds the engine and puts it with the mod into your Herdr
+# Windows: powershell -ExecutionPolicy Bypass -File .\install.ps1   (Rust needs the Visual Studio C++ build tools)
 ```
 
 After an edit in `herdr/mods/kit/` or `src/` run it again. The window reloads by itself.
