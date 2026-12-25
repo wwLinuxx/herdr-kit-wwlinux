@@ -13,7 +13,7 @@ pub struct Watches {
 /// Build output and git's own bookkeeping change constantly and mean nothing here.
 fn matters(root: &Path, p: &Path, repo: bool) -> bool {
     // From the root down: a checkout may itself live in a folder we skip.
-    let s = format!("/{}", p.strip_prefix(root).unwrap_or(p).to_string_lossy());
+    let s = format!("/{}", crate::os::norm(&p.strip_prefix(root).unwrap_or(p).to_string_lossy()));
     if let Some((_, git)) = s.split_once("/.git/") {
         return repo && (git == "index" || git == "HEAD" || git.starts_with("refs/") || git.ends_with("/index") || git.ends_with("/HEAD"));
     }

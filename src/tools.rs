@@ -37,7 +37,8 @@ impl Edit {
     }
 }
 fn short(path: &str, cwd: &str) -> String {
-    path.strip_prefix(cwd).map(|p| p.trim_start_matches('/')).filter(|p| !p.is_empty()).unwrap_or(path).into()
+    let (path, cwd) = (crate::os::norm(path), crate::os::norm(cwd));
+    path.strip_prefix(&cwd).map(|p| p.trim_start_matches('/')).filter(|p| !p.is_empty()).unwrap_or(&path).into()
 }
 
 /// {icon, title, detail?, path?, diff?, quiet?} for a Claude Code tool. Quiet: the task list over the field shows it.

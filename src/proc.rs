@@ -12,23 +12,32 @@ pub struct Proc {
     up: Arc<AtomicBool>,
     /// What it started is gone too.
     clear: Arc<AtomicBool>,
+    /// Closes what it reads from: the way to ask it to end where there is no signal for that.
+    #[cfg(windows)]
+    hush: Arc<tokio::sync::Notify>,
 }
 impl Proc {
     /// `on` gets every message it prints and a way to answer; `over` gets its pid and last complaints once it has ended.
     pub fn start(mut cmd: Command, mut on: impl FnMut(Value, &dyn Fn(Value)) + Send + 'static, over: impl FnOnce(i32, String) + Send + 'static) -> Result<Self> {
         clean_env(&mut cmd);
-        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0);
+        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        #[cfg(unix)]
+        cmd.process_group(0);
         let name = cmd.as_std().get_program().to_string_lossy().into_owned();
         let mut child = cmd.spawn().with_context(|| said!("Couldn't start {0}", name))?;
         let (tx, mut rx) = mpsc::unbounded_channel::<Value>();
         let (mut stdin, mut stderr) = (child.stdin.take().context("stdin")?, child.stderr.take().context("stderr")?);
-        let me = Self { pid: child.id().context("pid")? as i32, up: Arc::new(AtomicBool::new(true)), clear: Default::default(), tx };
+        let me = Self { pid: child.id().context("pid")? as i32, up: Arc::new(AtomicBool::new(true)), clear: Default::default(), tx, #[cfg(windows)] hush: Default::default() };
         kin::begun(me.pid);
-        tokio::spawn(async move {
+        let write = async move {
             while let Some(v) = rx.recv().await {
                 if stdin.write_all(format!("{v}\n").as_bytes()).await.is_err() { break }
             }
-        });
+        };
+        #[cfg(unix)]
+        tokio::spawn(write);
+        #[cfg(windows)]
+        tokio::spawn({ let hush = me.hush.clone(); async move { tokio::select! { _ = write => {} _ = hush.notified() => {} } } });
         let (said, words) = tokio::sync::watch::channel(String::new());
         let complaints = tokio::spawn(async move {
             let mut b = [0u8; 4096];
@@ -64,7 +73,22 @@ impl Proc {
     pub fn write(&self, v: Value) -> Result<()> {
         self.tx.send(v).ok().context(said!("The agent has exited"))
     }
+    /// Asks it to end by closing its input, and ends its job if it doesn't listen.
+    #[cfg(windows)]
+    fn stop(&self) {
+        if !self.alive() { return }
+        self.hush.notify_one();
+        let (up, pid) = (self.up.clone(), self.pid);
+        match tokio::runtime::Handle::try_current() {
+            Ok(rt) => { rt.spawn(async move {
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                if up.load(Ordering::Relaxed) { kin::over(pid); }
+            }); }
+            Err(_) => kin::over(pid),
+        }
+    }
     /// Asks the group to end, and makes it if it doesn't listen.
+    #[cfg(unix)]
     fn stop(&self) {
         if !self.alive() { return }
         // Once it's gone nobody knows whose they were.
@@ -145,7 +169,7 @@ fn clean_env(c: &mut Command) {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use serde_json::json;
@@ -198,5 +222,43 @@ mod tests {
         assert_eq!(ask(sh(r#"read l; echo '{"x":1}'; echo '{"r":7}'; sleep 300"#), json!({}), pick).await.unwrap(), 7);
         assert_eq!(ask(sh("echo net >&2; exit 1"), json!({}), pick).await.unwrap_err().to_string(), "sh: net");
         assert_eq!(ask(sh("exit 0"), json!({}), pick).await.unwrap_err().to_string(), "sh didn't answer");
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests_windows {
+    use super::*;
+    use serde_json::json;
+    use std::sync::Mutex;
+    fn ps(script: &str) -> Command {
+        let mut c = Command::new("powershell.exe");
+        c.args(["-NoProfile", "-NonInteractive", "-Command", script]);
+        c
+    }
+    async fn until(f: impl Fn() -> bool) -> bool {
+        for _ in 0..1500 { if f() { return true } tokio::time::sleep(Duration::from_millis(20)).await; }
+        false
+    }
+    #[tokio::test]
+    async fn hears_json_and_tells_why_it_ended() {
+        let (heard, end) = (Arc::new(Mutex::new(vec![])), Arc::new(Mutex::new(None)));
+        let (h, e) = (heard.clone(), end.clone());
+        let p = Proc::start(ps("$l = [Console]::In.ReadLine(); [Console]::Out.WriteLine($l); [Console]::Out.WriteLine('noise'); [Console]::Error.WriteLine('beda'); exit 3"), move |v, _| h.lock().unwrap().push(v), move |pid, w| *e.lock().unwrap() = Some((pid, w))).unwrap();
+        p.write(json!({"a": 1})).unwrap();
+        assert!(until(|| end.lock().unwrap().is_some()).await && !p.alive());
+        assert_eq!(*heard.lock().unwrap(), [json!({"a": 1})]);
+        assert_eq!(*end.lock().unwrap(), Some((p.pid(), "beda".into())));
+    }
+    #[tokio::test]
+    async fn one_that_ignores_its_input_is_ended_with_all_it_started() {
+        let kid = Arc::new(Mutex::new(0u32));
+        let k = kid.clone();
+        // Waits for a line first, so that its child is born inside the job.
+        let p = Proc::start(ps("$null = [Console]::In.ReadLine(); $p = Start-Process ping -ArgumentList '-n','90','127.0.0.1' -PassThru -WindowStyle Hidden; [Console]::Out.WriteLine('{\"kid\":' + $p.Id + '}'); Start-Sleep 90"), move |v, _| *k.lock().unwrap() = v["kid"].as_u64().unwrap() as u32, |_, _| {}).unwrap();
+        p.write(json!("go")).unwrap();
+        assert!(until(|| *kid.lock().unwrap() > 0).await);
+        p.end().await;
+        let kid = *kid.lock().unwrap();
+        assert!(!p.alive() && until(|| !crate::os::alive(kid)).await);
     }
 }

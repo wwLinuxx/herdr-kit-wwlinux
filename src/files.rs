@@ -61,7 +61,7 @@ fn index(root: &Path) -> Index {
                 && let Ok(p) = e.path().strip_prefix(root)
             {
                 let mut f = found.lock().unwrap();
-                f.push(p.to_string_lossy().into_owned());
+                f.push(crate::os::norm(&p.to_string_lossy()));
                 if f.len() > 200_000 {
                     return WalkState::Quit;
                 }
@@ -110,7 +110,7 @@ pub fn grep(root: &Path, q: &str) -> Result<Value> {
             if bytes[..bytes.len().min(4096)].contains(&0) || !re.is_match(&bytes) {
                 return WalkState::Continue;
             }
-            let path = e.path().strip_prefix(root).unwrap_or(e.path()).to_string_lossy().into_owned();
+            let path = crate::os::norm(&e.path().strip_prefix(root).unwrap_or(e.path()).to_string_lossy());
             let hits: Vec<(usize, String)> = bytes
                 .split(|b| *b == b'\n')
                 .enumerate()
@@ -131,16 +131,16 @@ pub fn grep(root: &Path, q: &str) -> Result<Value> {
 /// Herdr draws pictures only from its own folder: a link to the file there, by another name when the file changes.
 /// Links nobody asked for in a week go.
 pub fn picture(path: &Path, dir: &Path) -> Result<Value> {
-    use std::{hash::{DefaultHasher, Hash, Hasher}, os::unix::fs::MetadataExt};
+    use std::hash::{DefaultHasher, Hash, Hasher};
     let m = std::fs::metadata(path).with_context(|| said!("There is no picture {0}", path.display()))?;
     let mut h = DefaultHasher::new();
-    (path, m.mtime(), m.mtime_nsec(), m.len()).hash(&mut h);
+    (path, m.modified().ok(), m.len()).hash(&mut h);
     let name = format!("{:016x}.{}", h.finish(), path.extension().and_then(|e| e.to_str()).unwrap_or("png").to_lowercase());
     let to = dir.join(&name);
     if !to.exists() {
         std::fs::create_dir_all(dir)?;
         crate::cache::expire(dir, 7);
-        if std::fs::hard_link(path, &to).is_err() { crate::cache::write(&to, std::fs::read(path)?)?; }
+        if cfg!(windows) || std::fs::hard_link(path, &to).is_err() { crate::cache::write(&to, std::fs::read(path)?)?; }
     }
     let (w, h) = crate::diagram::size(&to).unwrap_or_default();
     Ok(json!({"name": name, "w": w, "h": h}))
@@ -158,7 +158,7 @@ pub fn read(path: &Path, have: Option<&str>) -> Result<Value> {
     if !meta.is_file() { return Ok(json!({"kind": "binary", "size": 0, "version": "0"})) }
     let at = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos());
     let quick = format!("{at:x}-{}", meta.len());
-    let look = match view::ext(path).as_str() { "csv" | "tsv" => Some("sheet"), "ipynb" => Some("page"), "html" | "htm" | "xhtml" => Some("web"), "svg" => Some("image"), _ => None };
+    let look = match view::ext(path).as_str() { "csv" | "tsv" => Some("sheet"), "ipynb" => Some("page"), "html" | "htm" | "xhtml" if cfg!(unix) => Some("web"), "svg" => Some("image"), _ => None };
     // A `.key` may be a presentation or a few letters.
     let words = || { let mut b = Vec::new(); std::fs::File::open(path).and_then(|f| f.take(512).read_to_end(&mut b)).is_ok() && b.is_ascii() && view::decode(&b).is_some() };
     let kind = view::kind(path).filter(|k| *k != "other" || !words());
@@ -216,7 +216,7 @@ pub fn write(path: &Path, text: &str, expected: Option<&str>) -> Result<Value> {
         std::fs::set_permissions(&tmp, std::fs::metadata(&path)?.permissions())
     };
     // The disk took its time: an agent may have written meanwhile.
-    let done = put().with_context(why).and_then(|_| { #[cfg(test)] tests::meanwhile(&path); same(&path) }).and_then(|_| std::fs::rename(&tmp, &path).with_context(why));
+    let done = put().with_context(why).and_then(|_| { #[cfg(test)] tests::meanwhile(&path); same(&path) }).and_then(|_| crate::cache::rename(&tmp, &path).with_context(why));
     if done.is_err() { let _ = std::fs::remove_file(&tmp); }
     done.map(|_| saved)
 }
@@ -297,6 +297,7 @@ mod tests {
         let b = picture(&p, &to).unwrap();
         assert!(a != b && std::fs::read(to.join(b["name"].as_str().unwrap())).unwrap() == b"22" && std::fs::read(to.join(a["name"].as_str().unwrap())).unwrap() == b"1");
     }
+    #[cfg(unix)]
     #[test]
     fn a_save_keeps_the_mode_and_the_link() {
         use std::os::unix::fs::PermissionsExt;

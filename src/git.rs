@@ -139,7 +139,7 @@ pub async fn new_tree(root: &Path, dir: &Path, name: &str, from: Option<&str>) -
     let home = dir.join(Path::new(trees.first().unwrap_or(&"")).file_name().unwrap_or_default());
     std::fs::create_dir_all(&home).with_context(|| said!("Couldn't create the folder {0}", home.display()))?;
     // As git writes it: a tree whose folder was deleted by hand is still on its list.
-    let home = home.canonicalize()?;
+    let home = crate::os::canonical(&home)?;
     let refs = git(root, &["for-each-ref", "--format=%(refname:short)", "refs/heads"]).await?.to_lowercase();
     // A branch is a file and `a/b` a folder with one: both can't be there. A Mac doesn't tell large letters from small.
     let taken = |b: &str| refs.lines().any(|r| r == b || r.strip_prefix(b).is_some_and(|x| x.starts_with('/')));
@@ -148,7 +148,7 @@ pub async fn new_tree(root: &Path, dir: &Path, name: &str, from: Option<&str>) -
     for n in 1..100 {
         let s = if n == 1 { base.clone() } else { format!("{base}-{n}") };
         let (branch, path) = (format!("{group}{s}"), home.join(&s));
-        let path = path.to_string_lossy().into_owned();
+        let path = crate::os::norm(&path.to_string_lossy());
         if Path::new(&path).exists() || trees.contains(&&*path) || taken(&branch) { continue }
         // A big repository and its hooks take their time.
         match raw(root, &["worktree", "add", "-b", &branch, &path, &from], &[0], Duration::from_secs(600)).await {
@@ -517,10 +517,13 @@ mod tests {
         assert_eq!(changes(r).await.unwrap()["work"], json!([]));
         assert_eq!(index(), was);
         // Only the right to run it: nothing in the text, and still a change.
+        #[cfg(unix)]
+        {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(r.join("b"), std::fs::Permissions::from_mode(0o755)).unwrap();
         assert_eq!(changes(r).await.unwrap()["work"][0]["path"], "b");
         assert_eq!(diffs(r, "work", &[("b".into(), false)]).await.unwrap()["b"]["runs"], true);
+        }
     }
     #[tokio::test]
     async fn a_branch_remembers_what_it_began_from_and_a_new_commit_is_a_new_version() {

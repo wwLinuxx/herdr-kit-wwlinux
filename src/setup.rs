@@ -21,10 +21,22 @@ fn app() -> PathBuf {
 }
 /// Is it Herdr of Windows we put the kit into?
 fn abroad() -> bool { windows::is() && !app().starts_with(home()) }
-fn bin() -> PathBuf { home().join(".local/bin/herdr-kitd") }
+fn bin() -> PathBuf { home().join(if cfg!(windows) { ".local/bin/herdr-kitd.exe" } else { ".local/bin/herdr-kitd" }) }
+/// Windows keeps a program that runs: it can't be written over or removed, only renamed. Those of earlier times go when they rest.
+fn aside(p: &Path) -> std::io::Result<()> {
+    if !cfg!(windows) || !p.exists() { return Ok(()) }
+    for e in std::fs::read_dir(p.parent().unwrap_or(p))?.flatten() {
+        if e.file_name().to_string_lossy().ends_with(".old") && e.file_name().to_string_lossy().starts_with("herdr-kitd.") { let _ = std::fs::remove_file(e.path()); }
+    }
+    std::fs::rename(p, p.with_extension(format!("{}.old", std::process::id())))
+}
 fn herdr() -> Option<PathBuf> {
     if abroad() { return windows::folder("LOCALAPPDATA").map(|d| d.join("Programs/herdr-app/herdr-app.exe")).filter(|p| p.is_file()) }
     let path = std::env::var_os("PATH").unwrap_or_default();
+    #[cfg(windows)]
+    if let Some(p) = std::env::split_paths(&path).map(|d| d.join("herdr-app.exe"))
+        .chain(std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Programs/herdr-app/herdr-app.exe")))
+        .find(|p| p.is_file()) { return Some(p) }
     std::env::split_paths(&path).map(|d| d.join("herdr-app"))
         .chain([home().join(".local/bin/herdr-app"), home().join("Applications/Herdr.app/Contents/MacOS/Herdr"), "/Applications/Herdr.app/Contents/MacOS/Herdr".into()])
         .find(|p| p.is_file())
@@ -178,6 +190,7 @@ pub fn setup(from: &Path, now: bool) -> Result<()> {
         // A new file, not new bytes in the old one: macOS kills a program whose signed file changed.
         let tmp = bin.with_extension("new");
         std::fs::copy(&me, &tmp)?;
+        aside(&bin)?;
         std::fs::rename(&tmp, &bin)?;
         // After the new one is in place: the window starts it again at once.
         stop()?;
@@ -210,7 +223,8 @@ pub fn remove(all: bool, now: bool) -> Result<()> {
         if let Some(l) = v.as_object_mut() { l.shift_remove("layout:kit"); l.shift_remove("mod:kit"); }
         put(&file, &v)?;
     }
-    gone(bin())?;
+    // On Windows the one that runs is renamed, and goes with the next setup or by hand.
+    if gone(bin()).is_err() { aside(&bin())?; }
     stop()?;
     let state = state_dir();
     // Made anew at each start, with links to the program that is gone.

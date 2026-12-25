@@ -138,12 +138,12 @@ fn trees_dir() -> PathBuf {
 fn landed(v: &mut Value) {
     for k in ["path", "dir", "cwd", "root", "files", "paths", "dirs"] {
         let all = match &mut v[k] { Value::Array(l) => l.iter_mut().collect(), Value::Null => continue, one => vec![one] };
-        for p in all { if let Some(new) = p.as_str().map(|s| windows::here(s).into_owned()) { *p = new.into(); } }
+        for p in all { if let Some(new) = p.as_str().map(|s| crate::os::norm(&windows::here(s))) { *p = new.into(); } }
     }
 }
 
 async fn handle(app: &Arc<App>, client: &Arc<Client>, mut v: Value) -> Result<Value> {
-    if windows::is() { landed(&mut v); }
+    if cfg!(windows) || windows::is() { landed(&mut v); }
     let s = |k: &str| v[k].as_str().unwrap_or("");
     let list = |k: &str| -> Vec<String> { v[k].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_owned)).collect() };
     let root = PathBuf::from(s("root"));

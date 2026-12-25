@@ -15,16 +15,17 @@ pub fn ms(t: SystemTime) -> u64 {
 
 /// The main checkout a folder belongs to, so worktrees group under their project.
 pub fn project_of(cwd: &str) -> String {
+    let cwd: &str = &crate::os::norm(cwd);
     let mut p = Path::new(cwd);
     loop {
         let g = p.join(".git");
         if g.is_dir() {
-            return p.to_string_lossy().into();
+            return crate::os::norm(&p.to_string_lossy());
         }
         if let Ok(s) = std::fs::read_to_string(&g)
             && let Some((main, _)) = s.trim_start_matches("gitdir:").trim().split_once("/.git/worktrees/")
         {
-            return main.into();
+            return crate::os::norm(main);
         }
         match p.parent() {
             Some(up) if up != Path::new("/") && up != home() => p = up,
@@ -127,7 +128,7 @@ fn claude_entry(path: &Path, at: u64) -> Option<Value> {
     // The branch it was on last; HEAD says there was none.
     let branch = tail.lines().rev().find_map(|l| l.split_once("\"gitBranch\":\"")?.1.split_once('"')).map(|x| x.0).filter(|b| !b.is_empty() && *b != "HEAD");
     let title = title_in(&tail).or_else(|| first.map(|f| tools::clip(f.lines().next().unwrap_or("").trim_start_matches(['#', ' ']), 80)))?;
-    Some(json!({"agent": "claude", "session": path.file_stem()?.to_str()?, "title": title, "project": project_of(&cwd), "cwd": cwd, "updated": at, "entry": entry, "branch": branch}))
+    Some(json!({"agent": "claude", "session": path.file_stem()?.to_str()?, "title": title, "project": project_of(&cwd), "cwd": crate::os::norm(&cwd), "updated": at, "entry": entry, "branch": branch}))
 }
 
 /// One session, whatever is in it.
@@ -187,7 +188,7 @@ pub fn claude_live() -> HashMap<String, Live> {
             let app = o["entrypoint"].as_str().unwrap_or("cli").to_owned();
             Some((o["sessionId"].as_str()?.to_owned(), Live { pid: o["pid"].as_i64()?, app, busy: o["status"] == "busy", name }))
         })
-        .filter(|(_, l)| unsafe { libc::kill(l.pid as i32, 0) } == 0)
+        .filter(|(_, l)| crate::os::alive(l.pid as u32))
         .collect()
 }
 
@@ -355,7 +356,7 @@ mod tests {
         std::fs::create_dir_all(main.join(".git/worktrees/x")).unwrap();
         std::fs::create_dir_all(&wt).unwrap();
         std::fs::write(d.path().join("wt/.git"), format!("gitdir: {}/.git/worktrees/x\n", main.display())).unwrap();
-        assert_eq!(project_of(wt.to_str().unwrap()), main.to_str().unwrap());
+        assert_eq!(project_of(wt.to_str().unwrap()), crate::os::norm(main.to_str().unwrap()));
         assert_eq!(project_of("/gone/repo/.claude/worktrees/feat"), "/gone/repo");
     }
 }

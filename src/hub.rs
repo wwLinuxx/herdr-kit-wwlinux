@@ -25,7 +25,8 @@ const WINDOW: usize = 4;
 
 impl Client {
     /// `key`: a newer value replaces a waiting one in place.
-    pub fn push(&self, key: Option<String>, v: Value) {
+    pub fn push(&self, key: Option<String>, mut v: Value) {
+        if cfg!(windows) { crate::os::tidy(&mut v); }
         let mut q = self.q.lock().unwrap();
         if let Some(k) = &key
             && let Some(slot) = q.order.iter_mut().find(|(o, _)| o.as_ref() == Some(k))

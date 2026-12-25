@@ -36,7 +36,7 @@ pub fn join(text: &str, files: &[String]) -> String {
 pub fn split(text: &str) -> Value {
     let (mut own, mut files) = (vec![], vec![]);
     for l in text.lines() {
-        let path = [IMAGE, FILE].iter().chain(&BEFORE).find_map(|k| l.strip_prefix(k)).and_then(|p| p.strip_suffix(']')).filter(|p| p.starts_with('/'));
+        let path = [IMAGE, FILE].iter().chain(&BEFORE).find_map(|k| l.strip_prefix(k)).and_then(|p| p.strip_suffix(']')).filter(|p| crate::os::is_abs(p));
         match path {
             Some(p) => files.push(json!({"path": p, "name": Path::new(p).file_name().unwrap_or_default().to_string_lossy(), "image": is_image(p)})),
             None => own.push(l),
@@ -170,6 +170,11 @@ pub async fn clipboard(board: &str) -> Result<Value> {
     if cfg!(target_os = "macos") {
         let o = Command::new("osascript").args(["-l", "JavaScript", "-e", PASTEBOARD]).arg(&to).args(Some(board).filter(|b| !b.is_empty())).output().await?;
         return serde_json::from_slice(&o.stdout).with_context(|| String::from_utf8_lossy(&o.stderr).trim().to_owned());
+    }
+    if cfg!(windows) {
+        let win = to.to_string_lossy().replace('\'', "''");
+        let o = Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-STA", "-Command", &COPIED.replace("TO", &win)]).output().await?;
+        return Ok(String::from_utf8_lossy(&o.stdout).lines().map(str::trim).filter(|l| !l.is_empty()).map(crate::os::norm).collect());
     }
     if windows::is() {
         // The clipboard is of Windows, and so are the paths in it.

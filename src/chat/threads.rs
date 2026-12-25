@@ -80,10 +80,10 @@ fn last_of(s: &str, max: usize) -> String {
 }
 /// A project by its path, or by the name of its folder among those the person works in.
 fn resolve(name: &str, known: &[String]) -> Result<String> {
-    if name.contains('/') || name.starts_with('~') {
+    if name.contains('/') || cfg!(windows) && name.contains('\\') || name.starts_with('~') {
         let p = name.strip_prefix('~').map_or(PathBuf::from(name), |r| crate::home().join(r.trim_start_matches('/')));
         if !p.is_dir() { bail!("There is no folder {}", p.display()) }
-        return Ok(p.to_string_lossy().trim_end_matches('/').into());
+        return Ok(crate::os::norm(&p.to_string_lossy()).trim_end_matches('/').into());
     }
     let base = |p: &str| Path::new(p).file_name().unwrap_or_default().to_string_lossy().to_lowercase();
     let mut l: Vec<&String> = known.iter().filter(|p| base(p) == name.to_lowercase() && Path::new(p).is_dir()).collect();
@@ -501,7 +501,7 @@ mod tests {
     #[test]
     fn a_project_is_found_by_its_name_or_path() {
         let (d, e) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-        let of = |d: &tempfile::TempDir, n: &str| { let p = d.path().join(n); std::fs::create_dir_all(&p).unwrap(); p.to_string_lossy().into_owned() };
+        let of = |d: &tempfile::TempDir, n: &str| { let p = d.path().join(n); std::fs::create_dir_all(&p).unwrap(); crate::os::norm(&p.to_string_lossy()) };
         let known = vec![of(&d, "Blog"), of(&d, "shop"), of(&e, "shop"), "/gone/old".into()];
         assert_eq!(resolve("blog", &known).unwrap(), known[0]);
         assert_eq!(resolve(&format!("{}/", known[1]), &[]).unwrap(), known[1]);

@@ -187,7 +187,7 @@ impl Mapper {
     }
 }
 
-fn within(file: &str, cwd: &str) -> bool { file.starts_with('/') && Path::new(file).strip_prefix(cwd).is_ok_and(|p| !p.components().any(|c| c.as_os_str() == "..")) || !file.starts_with('/') && !file.split('/').any(|c| c == "..") }
+fn within(file: &str, cwd: &str) -> bool { let abs = crate::os::is_abs(file) || cfg!(windows) && file.contains(':'); abs && Path::new(file).strip_prefix(cwd).is_ok_and(|p| !p.components().any(|c| c.as_os_str() == "..")) || !abs && !Path::new(file).components().any(|c| c.as_os_str() == "..") }
 fn option<'a>(p: &'a Value, kinds: &[&str]) -> Option<&'a Value> { kinds.iter().find_map(|k| p["options"].as_array()?.iter().find(|o| o["kind"] == *k)) }
 fn picked(o: &Value) -> Value { json!({"outcome": {"outcome": "selected", "optionId": o["optionId"]}}) }
 /// Slash commands as the window lists them. Those that open every door by themselves are left out: the mode of the chat is for that.

@@ -28,7 +28,13 @@ pub fn add<'a>(agent: &str, session: &str, items: impl Iterator<Item = &'a Value
     if let Some(p) = plan { out += &format!("{}\n", json!({"id": PLAN, "plan": p})); }
     if out.is_empty() { return }
     let to = file(agent, session);
-    let done = std::fs::create_dir_all(dir(agent)).and_then(|_| { use std::os::unix::fs::OpenOptionsExt; std::fs::OpenOptions::new().append(true).create(true).mode(0o600).open(&to) }).and_then(|mut f| f.write_all(out.as_bytes()));
+    let done = std::fs::create_dir_all(dir(agent)).and_then(|_| {
+        let mut how = std::fs::OpenOptions::new();
+        how.append(true).create(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut how, 0o600);
+        how.open(&to)
+    }).and_then(|mut f| f.write_all(out.as_bytes()));
     if let Err(e) = done { eprintln!("{}: {e}", to.display()); }
 }
 /// None: nothing is known of this session here.

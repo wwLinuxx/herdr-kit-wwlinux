@@ -72,9 +72,10 @@ fn parse(args: &[String]) -> Result<Value> {
         if !["add", "remove"].contains(&act.as_str()) || words.is_empty() { bail!("kit project add <folder>, or kit project remove <name | path>") }
         // A name with spaces needs no quotes.
         let w = words.drain(..).collect::<Vec<_>>().join(" ");
-        let here = act == "add" || w.contains('/') || w.starts_with(['.', '~']);
-        let full = if let Some(r) = w.strip_prefix('~') { Some(crate::home().join(r.trim_start_matches('/'))) } else { std::path::absolute(&w).ok().filter(|p| here && (p.is_dir() || w.contains('/') || w == ".")) };
-        (v["do"], v["act"], v["what"]) = ("projects".into(), act.into(), full.map_or(w, |p| p.components().collect::<std::path::PathBuf>().to_string_lossy().into_owned()).into());
+        let slash = |w: &str| w.contains('/') || cfg!(windows) && w.contains('\\');
+        let here = act == "add" || slash(&w) || w.starts_with(['.', '~']);
+        let full = if let Some(r) = w.strip_prefix('~') { Some(crate::home().join(r.trim_start_matches('/'))) } else { std::path::absolute(&w).ok().filter(|p| here && (p.is_dir() || slash(&w) || w == ".")) };
+        (v["do"], v["act"], v["what"]) = ("projects".into(), act.into(), full.map_or(w, |p| crate::os::norm(&p.components().collect::<std::path::PathBuf>().to_string_lossy())).into());
     }
     if matches!(name.as_str(), "new" | "send" | "find") {
         if words.is_empty() { bail!("kit {name} needs a text") }
@@ -86,6 +87,8 @@ fn parse(args: &[String]) -> Result<Value> {
 /// What a word names on this disk: {path, line}.
 fn what(w: &str) -> Option<Value> {
     let local = w.strip_prefix("file://").map(|p| p.strip_prefix("localhost").unwrap_or(p).split(['?', '#']).next().unwrap_or("").replace("%20", " "));
+    // `file:///C:/x`: the slash before a drive is of the address, not of the path.
+    let local = local.map(|p| if cfg!(windows) && p.starts_with('/') && p.as_bytes().get(2) == Some(&b':') { p[1..].to_owned() } else { p });
     let w = local.as_deref().unwrap_or(w);
     let full = |p: &str| std::path::absolute(p).ok().filter(|_| !p.is_empty()).and_then(|p| p.exists().then(|| p.components().collect::<std::path::PathBuf>()));
     if let Some(p) = full(w) { return Some(json!({"path": p})) }
@@ -136,11 +139,18 @@ pub fn instead(name: &str, args: Vec<String>) -> ! {
         }
     }
     let me = crate::state_dir().join("agent/bin");
-    let real = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).filter(|d| *d != me).map(|d| d.join(name)).find(|p| p.is_file());
+    let real = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).filter(|d| *d != me).find_map(|d| crate::os::runnable(&d.join(name)));
     let Some(real) = real else { eprintln!("{name}: command not found"); std::process::exit(127) };
-    let e = std::os::unix::process::CommandExt::exec(std::process::Command::new(&real).args(&args));
+    let e = become_it(std::process::Command::new(&real).args(&args));
     eprintln!("{}: {e}", real.display());
     std::process::exit(126)
+}
+#[cfg(unix)]
+fn become_it(c: &mut std::process::Command) -> std::io::Error { std::os::unix::process::CommandExt::exec(c) }
+/// Windows can't put a program in another's place: it waits for it and ends as it did.
+#[cfg(windows)]
+fn become_it(c: &mut std::process::Command) -> std::io::Error {
+    match c.status() { Ok(s) => std::process::exit(s.code().unwrap_or(1)), Err(e) => e }
 }
 
 /// The open threads, one in a line: id, agent, state, project, title.
@@ -150,7 +160,7 @@ pub fn threads() -> Result<String> { send(json!({"do": "threads"})) }
 fn send(mut v: Value) -> Result<String> {
     let env = |k: &str| std::env::var(k).unwrap_or_default();
     (v["id"], v["op"], v["chat"], v["codex"]) = (1.into(), "kit".into(), env("HERDR_KIT_CHAT").into(), env("CODEX_THREAD_ID").into());
-    v["cwd"] = std::env::current_dir()?.to_string_lossy().into();
+    v["cwd"] = crate::os::norm(&std::env::current_dir()?.to_string_lossy()).into();
     tokio::runtime::Builder::new_current_thread().enable_all().build()?.block_on(ask(v))
 }
 
@@ -210,20 +220,24 @@ mod tests {
         assert_eq!(p("new --help").unwrap()["do"], "help");
         assert_eq!(p("projects").unwrap(), json!({"do": "projects"}));
         assert_eq!(p("project remove my shop").unwrap(), json!({"do": "projects", "act": "remove", "what": "my shop"}));
-        assert_eq!(p("project add src").unwrap()["what"], std::env::current_dir().unwrap().join("src").to_string_lossy().as_ref());
+        assert_eq!(p("project add src").unwrap()["what"], crate::os::norm(&std::env::current_dir().unwrap().join("src").to_string_lossy()).as_str());
         assert_eq!(p("project add nowhere").unwrap()["what"], "nowhere");
-        assert_eq!(p("project add ~/w/").unwrap()["what"], crate::home().join("w").to_string_lossy().as_ref());
+        assert_eq!(p("project add ~/w/").unwrap()["what"], crate::os::norm(&crate::home().join("w").to_string_lossy()).as_str());
         for bad in ["fly", "read", "send abc", "new", "new --sudo x", "stop a b", "project", "project add", "project drop x", "projects x", "new --from main x", "read a --turns много", "new x --title"] { assert!(p(bad).is_err(), "{bad}"); }
     }
     #[test]
     fn knows_what_is_to_be_shown() {
         let d = tempfile::tempdir().unwrap();
         let f = |n: &str| d.path().join(n).to_string_lossy().into_owned();
-        for n in ["a b.md", "x:1", "Tool.app"] { std::fs::write(f(n), "").unwrap(); }
+        // Windows takes no ":" in a name.
+        let odd = if cfg!(windows) { "x-1" } else { "x:1" };
+        for n in ["a b.md", odd, "Tool.app"] { std::fs::write(f(n), "").unwrap(); }
         let s = |name: &str, a: &[&str]| shows(name, &a.iter().map(|a| (*a).to_owned()).collect::<Vec<_>>()).map(Value::from);
         let (md, link) = (f("a b.md"), format!("file://{}", f("a%20b.md")));
         assert_eq!(what(&format!("{md}:12:3")), Some(json!({"path": md, "line": 12})));
-        assert_eq!(what(&f("x:1")), Some(json!({"path": f("x:1")})));
+        assert_eq!(what(&f(odd)), Some(json!({"path": f(odd)})));
+        #[cfg(windows)]
+        assert_eq!(what(&format!("file:///{}", f("a%20b.md").replace('\\', "/"))), Some(json!({"path": md})));
         assert_eq!(what(&link), Some(json!({"path": md})));
         assert_eq!(what(&f("none.md")), None);
         assert_eq!(s("open", &["-a", "Google Chrome", &md]), Some(json!([{"path": md}])));

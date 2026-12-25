@@ -22,7 +22,6 @@ futures-util = { version = "0.3", default-features = false, features = ["sink"] 
 hayro = "0.10"
 ignore = "0.4"
 imagesize = "0.14"
-libc = "0.2"
 mermaid-rs-renderer = { version = "0.3", default-features = false }
 notify = "8"
 nucleo-matcher = "0.3"
@@ -37,6 +36,12 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "proces
 tokio-tungstenite = "0.28"
 uuid = { version = "1", features = ["v4"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [dev-dependencies]
 tempfile = "3"

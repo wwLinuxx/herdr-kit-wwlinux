@@ -52,7 +52,7 @@ impl Projects {
     /// The list, as paths: what the person added, then where they work, the newest first. `used`: (project, when).
     fn list(&self, used: Vec<(String, u64)>, now: u64) -> Vec<String> {
         let k = self.kept.lock().unwrap().clone().unwrap_or_default();
-        let mut used: Vec<_> = used.into_iter().filter(|(p, at)| p.starts_with('/') && now.saturating_sub(*at) < LATELY).collect();
+        let mut used: Vec<_> = used.into_iter().filter(|(p, at)| crate::os::is_abs(p) && now.saturating_sub(*at) < LATELY).collect();
         used.sort_by_key(|x| std::cmp::Reverse(x.1));
         let mut l: Vec<String> = vec![];
         for p in k.added.into_iter().chain(used.into_iter().map(|x| x.0)) { if !l.contains(&p) && !k.hidden.contains(&p) { l.push(p) } }
@@ -64,21 +64,22 @@ impl Projects {
         let (what, l) = (a["what"].as_str().unwrap_or(""), self.list(used, history::now()));
         match a["act"].as_str() {
             Some("add") => {
-                let path = if what.starts_with('/') { what.to_owned() } else {
+                let path = if crate::os::is_abs(what) { what.to_owned() } else {
                     // By its name only one that was taken out before.
                     let gone = self.kept.lock().unwrap().clone().unwrap_or_default().hidden;
                     if l.iter().any(|p| name(p).eq_ignore_ascii_case(what)) { return Ok(format!("{what} is in the list already")) }
                     one(what, &gone).map_err(|_| anyhow::anyhow!("There is no folder {what} here. Give the path of the folder"))?
                 };
-                let Ok(path) = std::fs::canonicalize(&path) else { bail!("There is no folder {path}") };
+                let Ok(path) = crate::os::canonical(&path) else { bail!("There is no folder {path}") };
                 if !path.is_dir() { bail!("{} is a file. A project is a folder", path.display()) }
                 let (dir, project) = (path.to_string_lossy().into_owned(), history::project_of(&path.to_string_lossy()));
                 self.set(&project, true)?;
                 Ok(format!("In the list of projects: {project}{}", if dir == project { String::new() } else { format!("\n{dir} is a part of it: a project is a whole repository") }))
             }
             Some("remove") => {
-                let path = if what.starts_with('/') {
-                    let full = what.trim_end_matches('/');
+                let path = if crate::os::is_abs(what) {
+                    let full = &crate::os::norm(what);
+                    let full = full.trim_end_matches('/');
                     let whole = history::project_of(full);
                     match [full, whole.as_str()].into_iter().find(|p| l.iter().any(|x| x == p)) { Some(p) => p.to_owned(), None => bail!("{what} isn't in the list of projects. `kit projects` prints it") }
                 } else { one(what, &l)? };
@@ -105,7 +106,7 @@ fn one(what: &str, l: &[String]) -> Result<String> {
 mod tests {
     use super::*;
     fn at(d: &Path) -> Projects { Projects::new(Arc::new(Hub::default()), d.join("state/projects.json")) }
-    fn dir(d: &Path, n: &str) -> String { let p = d.join(n); std::fs::create_dir_all(&p).unwrap(); p.to_string_lossy().into_owned() }
+    fn dir(d: &Path, n: &str) -> String { let p = d.join(n); std::fs::create_dir_all(&p).unwrap(); crate::os::norm(&p.to_string_lossy()) }
 
     #[test]
     fn one_taken_out_stays_out_until_it_is_added_again() {
@@ -129,7 +130,7 @@ mod tests {
     #[test]
     fn an_agent_adds_and_removes_by_path_or_name() {
         let t = tempfile::tempdir().unwrap();
-        let root = std::fs::canonicalize(t.path()).unwrap();
+        let root = crate::os::canonical(t.path()).unwrap();
         let (p, shop, twin) = (at(&root), dir(&root, "Shop"), dir(&root, "b/shop"));
         dir(&root, "Shop/.git"); dir(&root, "b/shop/.git"); std::fs::write(root.join("file"), "").unwrap();
         let kit = |act: &str, what: &str| p.kit(&json!({"act": act, "what": what}), vec![]);
