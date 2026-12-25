@@ -1,9 +1,9 @@
 #!/bin/sh
 # Installs or updates herdr-kit. Repeating it is safe: threads, settings and your own keys stay.
-#   curl -fsSL https://raw.githubusercontent.com/KirillSachkov/herdr-kit/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/wwLinuxx/herdr-kit-wwlinux/main/install.sh | sh
 #   … | sh -s -- --version 0.2.0    this version instead of the newest
 #   … | sh -s -- --now              even while agents work: their turns are cut off
-# On Windows run it in the terminal of your Linux (WSL): docs/windows.md
+# Windows: install.ps1. With the agents in WSL run this in the terminal of that Linux: docs/windows.md
 # In a clone, ./install.sh builds the engine from the source instead of downloading it.
 # Remove everything again: ~/.local/bin/herdr-kitd remove
 set -eu
@@ -13,7 +13,7 @@ need() { command -v "$1" >/dev/null 2>&1 || stop "$1 is needed: $2"; }
 
 # All of it is a function, so half a download runs nothing.
 main() {
-  releases=${HERDR_KIT_RELEASES:-https://github.com/KirillSachkov/herdr-kit/releases}
+  releases=${HERDR_KIT_RELEASES:-https://github.com/wwLinuxx/herdr-kit-wwlinux/releases}
   version='' now=''
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -44,8 +44,8 @@ main() {
       name=macos-arm64 ;;
     'Linux x86_64') name=linux-x64 ;;
     'Linux aarch64' | 'Linux arm64') name=linux-arm64 ;;
-    MINGW* | MSYS* | CYGWIN*) stop 'On Windows herdr-kit lives in Linux (WSL), beside your agents. Open the terminal of your Linux and run the same command there: https://github.com/KirillSachkov/herdr-kit/blob/main/docs/windows.md' ;;
-    *) stop "There is no build for $(uname -s) $(uname -m): herdr-kit runs on macOS, Linux and Windows with WSL" ;;
+    MINGW* | MSYS* | CYGWIN*) stop 'On Windows herdr-kit installs from PowerShell: irm https://raw.githubusercontent.com/wwLinuxx/herdr-kit-wwlinux/main/install.ps1 | iex' ;;
+    *) stop "There is no build for $(uname -s) $(uname -m): herdr-kit runs on macOS, Linux and Windows" ;;
   esac
   if [ -n "$version" ]; then from=$releases/download/v$version; else from=$releases/latest/download; fi
 

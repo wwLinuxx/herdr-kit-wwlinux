@@ -198,7 +198,10 @@ pub fn setup(from: &Path, now: bool) -> Result<()> {
     mirror(from, &app.join("mods/kit"))?;
     put(&kit, &layout)?;
     put(&file, &keys)?;
-    println!("herdr-kit {1} is installed\n\nTurn it on:   {0} do layout.switch --name kit\nGo back:      {0} do layout.switch --name main\nLanguage:     ~/.local/bin/herdr-kitd lang en|ru|auto\nRemove:       ~/.local/bin/herdr-kitd remove", if abroad() { "herdr-app.exe" } else { "herdr-app" }, env!("CARGO_PKG_VERSION"));
+    // On Windows neither is on the PATH: the lines are given whole, as PowerShell takes them.
+    let call = |p: &Path| format!("& \"{}\"", p.display().to_string().replace('/', "\\"));
+    let (window, engine) = if abroad() { ("herdr-app.exe".into(), "~/.local/bin/herdr-kitd".into()) } else if cfg!(windows) { (call(&herdr), call(&bin)) } else { ("herdr-app".into(), "~/.local/bin/herdr-kitd".into()) };
+    println!("herdr-kit {} is installed\n\nTurn it on:   {window} do layout.switch --name kit\nGo back:      {window} do layout.switch --name main\nLanguage:     {engine} lang en|ru|auto\nRemove:       {engine} remove", env!("CARGO_PKG_VERSION"));
     Ok(())
 }
 
