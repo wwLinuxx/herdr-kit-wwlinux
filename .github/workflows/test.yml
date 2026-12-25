@@ -27,7 +27,13 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: git config --global user.name test && git config --global user.email test@example.com && git config --global init.defaultBranch main
       - run: bun test tests/*.test.ts
-      - run: cargo test --release --locked
+      - run: cargo test --release --locked 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
+        id: cargo-test
+        # Named, so that a failure before the pipe fails the step.
+        shell: bash
+      - run: sh .github/annotate.sh "$RUNNER_TEMP/cargo-test.log"
+        if: failure() && steps.cargo-test.outcome == 'failure'
+        shell: bash
       - run: cargo build --release --locked
       # Stand-in agents, no accounts and no model.
       - run: bun tests/threads.ts
@@ -50,7 +56,16 @@ jobs:
       - run: bun test tests/*.test.ts
         shell: bash
       # A few tests use `sh`, which comes with Git.
-      - run: cargo test --release --locked
+      - run: cargo test --release --locked 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
+        id: cargo-test
+        shell: bash
+      - run: sh .github/annotate.sh "$RUNNER_TEMP/cargo-test.log"
+        if: failure() && steps.cargo-test.outcome == 'failure'
         shell: bash
       - run: cargo build --release --locked
-      - run: bun tests/install-windows.ts
+      - run: bun tests/install-windows.ts 2>&1 | tee "$RUNNER_TEMP/install.log"
+        id: install
+        shell: bash
+      - run: sh .github/annotate.sh "$RUNNER_TEMP/install.log"
+        if: failure() && steps.install.outcome == 'failure'
+        shell: bash
